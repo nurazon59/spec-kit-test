@@ -194,24 +194,32 @@ ios/ or android/
 - Each user story → integration test task
 - Implementation tasks to make tests pass
 
+**Document Reference System for Tasks**:
+Each task should include specific references to design documents:
+- 📄 **DM**: data-model.md (with line numbers for types/interfaces)
+- 📋 **C**: contracts/*.yaml (with endpoint paths)
+- 🔬 **R**: research.md (for technology decisions)
+- 🚀 **Q**: quickstart.md (for user scenarios)
+- 📐 **P**: plan.md (for architecture decisions)
+
 **Specific Tasks to Generate**:
-1. Project setup (Vite, React, TypeScript, Tailwind)
-2. Library contract tests (nail-storage, nail-search, nail-alerts)
-3. Data model TypeScript interfaces
-4. LocalStorage wrapper implementation
-5. Search/filter algorithm implementation
-6. Alert rules engine implementation
-7. React component structure
-8. Zustand store setup
-9. Integration tests for user scenarios
-10. E2E tests with Playwright
+1. Project setup (Vite, React, TypeScript, Tailwind) - Ref: R:11-26, P:34-43
+2. Library contract tests (nail-storage, nail-search, nail-alerts) - Ref: C:all
+3. Data model TypeScript interfaces - Ref: DM:31-149
+4. LocalStorage wrapper implementation - Ref: R:28-33, DM:286-304
+5. Search/filter algorithm implementation - Ref: DM:324-340
+6. Alert rules engine implementation - Ref: DM:258-266
+7. React component structure - Ref: Q:all scenarios
+8. Zustand store setup - Ref: R:40-45
+9. Integration tests for user scenarios - Ref: Q:29-109
+10. E2E tests with Playwright - Ref: Q:111-128
 
 **Ordering Strategy**:
 - TDD order: Tests before implementation 
 - Dependency order: Models before services before UI
 - Mark [P] for parallel execution (independent files)
 
-**Estimated Output**: 30-35 numbered, ordered tasks in tasks.md
+**Estimated Output**: 75 numbered, ordered tasks in tasks.md with detailed references
 
 **IMPORTANT**: This phase is executed by the /tasks command, NOT by /plan
 
