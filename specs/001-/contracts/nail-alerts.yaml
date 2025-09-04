@@ -1,0 +1,377 @@
+# nail-alerts Library API Contract
+# Alert management system for inventory
+
+openapi: 3.0.3
+info:
+  title: Nail Alerts Library
+  version: 1.0.0
+  description: Inventory alert rules and notifications
+
+paths:
+  /alerts/check:
+    post:
+      summary: Check all alert conditions
+      operationId: checkAlerts
+      responses:
+        '200':
+          description: Alert check results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertCheckResult'
+                
+  /alerts/check/{toolId}:
+    post:
+      summary: Check alerts for specific tool
+      operationId: checkToolAlerts
+      parameters:
+        - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tool alert results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+                  
+  /alerts/active:
+    get:
+      summary: Get all active alerts
+      operationId: getActiveAlerts
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [LOW_STOCK, EXPIRING_SOON, EXPIRED]
+      responses:
+        '200':
+          description: Active alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+                  
+  /alerts/acknowledge/{id}:
+    post:
+      summary: Acknowledge an alert
+      operationId: acknowledgeAlert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Alert acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '404':
+          description: Alert not found
+          
+  /alerts/snooze/{id}:
+    post:
+      summary: Snooze an alert
+      operationId: snoozeAlert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                until:
+                  type: string
+                  format: date-time
+                  description: Snooze until this time
+      responses:
+        '200':
+          description: Alert snoozed
+        '404':
+          description: Alert not found
+          
+  /alerts/history:
+    get:
+      summary: Get alert history
+      operationId: getAlertHistory
+      parameters:
+        - name: toolId
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [LOW_STOCK, EXPIRING_SOON, EXPIRED]
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+      responses:
+        '200':
+          description: Alert history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+                  
+  /alerts/clear/{toolId}:
+    delete:
+      summary: Clear alerts for a tool
+      operationId: clearToolAlerts
+      parameters:
+        - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Alerts cleared
+          
+  /rules/get:
+    get:
+      summary: Get alert rules configuration
+      operationId: getAlertRules
+      responses:
+        '200':
+          description: Alert rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRules'
+                
+  /rules/update:
+    put:
+      summary: Update alert rules
+      operationId: updateAlertRules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRules'
+      responses:
+        '200':
+          description: Rules updated
+          
+  /schedule/next:
+    get:
+      summary: Get next scheduled check time
+      operationId: getNextCheckTime
+      responses:
+        '200':
+          description: Next check time
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nextCheck:
+                    type: string
+                    format: date-time
+                  interval:
+                    type: integer
+                    description: Check interval in minutes
+                    
+  /schedule/run:
+    post:
+      summary: Run scheduled alert check
+      operationId: runScheduledCheck
+      responses:
+        '200':
+          description: Check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertCheckResult'
+                
+  /stats:
+    get:
+      summary: Get alert statistics
+      operationId: getAlertStats
+      responses:
+        '200':
+          description: Alert statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  totalActive:
+                    type: integer
+                  byType:
+                    type: object
+                    properties:
+                      lowStock:
+                        type: integer
+                      expiringSoon:
+                        type: integer
+                      expired:
+                        type: integer
+                  unacknowledged:
+                    type: integer
+                  snoozed:
+                    type: integer
+                  lastCheck:
+                    type: string
+                    format: date-time
+
+components:
+  schemas:
+    Alert:
+      type: object
+      required:
+        - id
+        - toolId
+        - type
+        - message
+        - triggeredAt
+      properties:
+        id:
+          type: string
+        toolId:
+          type: string
+        toolName:
+          type: string
+        type:
+          type: string
+          enum: [LOW_STOCK, EXPIRING_SOON, EXPIRED]
+        severity:
+          type: string
+          enum: [info, warning, critical]
+          default: warning
+        message:
+          type: string
+        details:
+          type: object
+          properties:
+            currentStock:
+              type: integer
+            minimumStock:
+              type: integer
+            expirationDate:
+              type: string
+              format: date
+            daysUntilExpiration:
+              type: integer
+        triggeredAt:
+          type: string
+          format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+        snoozedUntil:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+          
+    AlertCheckResult:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        toolsChecked:
+          type: integer
+        newAlerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        resolvedAlerts:
+          type: array
+          items:
+            type: string
+            description: Alert IDs that were resolved
+        stillActive:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        executionTime:
+          type: integer
+          description: Check execution time in milliseconds
+          
+    AlertRules:
+      type: object
+      properties:
+        enableStockAlerts:
+          type: boolean
+          default: true
+        enableExpirationAlerts:
+          type: boolean
+          default: true
+        stockAlertThreshold:
+          type: number
+          description: Percentage of minimum stock to trigger alert
+          minimum: 0
+          maximum: 200
+          default: 100
+        expirationWarningDays:
+          type: integer
+          description: Days before expiration to trigger warning
+          minimum: 1
+          maximum: 90
+          default: 7
+        checkInterval:
+          type: integer
+          description: Minutes between automatic checks
+          minimum: 60
+          maximum: 1440
+          default: 360
+        maxAlertsPerTool:
+          type: integer
+          description: Maximum active alerts per tool
+          minimum: 1
+          maximum: 10
+          default: 3
+        autoAcknowledgeAfterDays:
+          type: integer
+          description: Auto-acknowledge alerts after N days
+          minimum: 1
+          maximum: 30
+          default: 7
+        notificationSettings:
+          type: object
+          properties:
+            showInApp:
+              type: boolean
+              default: true
+            playSound:
+              type: boolean
+              default: false
+            showBadge:
+              type: boolean
+              default: true

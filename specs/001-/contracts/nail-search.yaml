@@ -1,0 +1,358 @@
+# nail-search Library API Contract
+# Search and filter logic for nail tools
+
+openapi: 3.0.3
+info:
+  title: Nail Search Library
+  version: 1.0.0
+  description: Advanced search and filtering capabilities
+
+paths:
+  /search:
+    post:
+      summary: Search for nail tools
+      operationId: searchTools
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchQuery'
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+                
+  /filter/by-category:
+    get:
+      summary: Filter tools by category
+      operationId: filterByCategory
+      parameters:
+        - name: categoryId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailToolSummary'
+                  
+  /filter/by-brand:
+    get:
+      summary: Filter tools by brand
+      operationId: filterByBrand
+      parameters:
+        - name: brand
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailToolSummary'
+                  
+  /filter/by-color:
+    get:
+      summary: Filter tools by color
+      operationId: filterByColor
+      parameters:
+        - name: color
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Filtered tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailToolSummary'
+                  
+  /filter/low-stock:
+    get:
+      summary: Get tools with low stock
+      operationId: getLowStockTools
+      responses:
+        '200':
+          description: Low stock tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailToolSummary'
+                  
+  /filter/expiring:
+    get:
+      summary: Get expiring tools
+      operationId: getExpiringTools
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 7
+      responses:
+        '200':
+          description: Expiring tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailToolSummary'
+                  
+  /suggest:
+    get:
+      summary: Get search suggestions
+      operationId: getSuggestions
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 20
+      responses:
+        '200':
+          description: Search suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    text:
+                      type: string
+                    type:
+                      type: string
+                      enum: [name, brand, color, tag]
+                    count:
+                      type: integer
+                      
+  /index/rebuild:
+    post:
+      summary: Rebuild search indexes
+      operationId: rebuildIndexes
+      responses:
+        '200':
+          description: Indexes rebuilt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  duration:
+                    type: integer
+                    description: Rebuild time in milliseconds
+                  indexCount:
+                    type: integer
+                    
+  /stats/facets:
+    get:
+      summary: Get faceted search stats
+      operationId: getFacets
+      responses:
+        '200':
+          description: Faceted statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        count:
+                          type: integer
+                  brands:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        count:
+                          type: integer
+                  colors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        count:
+                          type: integer
+
+components:
+  schemas:
+    SearchQuery:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Free text search query
+        categoryIds:
+          type: array
+          items:
+            type: string
+        brands:
+          type: array
+          items:
+            type: string
+        colors:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        priceRange:
+          type: object
+          properties:
+            min:
+              type: number
+              minimum: 0
+            max:
+              type: number
+              minimum: 0
+        stockRange:
+          type: object
+          properties:
+            min:
+              type: integer
+              minimum: 0
+            max:
+              type: integer
+              minimum: 0
+        hasLowStock:
+          type: boolean
+        isExpiring:
+          type: boolean
+        isExpired:
+          type: boolean
+        includeArchived:
+          type: boolean
+          default: false
+        sortBy:
+          type: string
+          enum: [name, brand, category, stock, expiration, created, updated, price]
+          default: name
+        sortOrder:
+          type: string
+          enum: [asc, desc]
+          default: asc
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        offset:
+          type: integer
+          minimum: 0
+          default: 0
+          
+    SearchResult:
+      type: object
+      properties:
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/NailToolSummary'
+        total:
+          type: integer
+          description: Total number of matching tools
+        offset:
+          type: integer
+        limit:
+          type: integer
+        facets:
+          type: object
+          properties:
+            categories:
+              type: object
+              additionalProperties:
+                type: integer
+            brands:
+              type: object
+              additionalProperties:
+                type: integer
+            colors:
+              type: object
+              additionalProperties:
+                type: integer
+        executionTime:
+          type: integer
+          description: Search execution time in milliseconds
+          
+    NailToolSummary:
+      type: object
+      description: Lightweight tool representation for search results
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        categoryId:
+          type: string
+        categoryName:
+          type: string
+        color:
+          type: string
+        currentStock:
+          type: integer
+        minimumStock:
+          type: integer
+        unit:
+          type: string
+        price:
+          type: number
+        expirationDate:
+          type: string
+          format: date
+        thumbnail:
+          type: string
+          description: Base64 encoded thumbnail of first image
+        isLowStock:
+          type: boolean
+        isExpiring:
+          type: boolean
+        isExpired:
+          type: boolean
+        matchScore:
+          type: number
+          description: Relevance score (0-1)

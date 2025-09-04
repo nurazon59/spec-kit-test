@@ -1,0 +1,435 @@
+# nail-storage Library API Contract
+# LocalStorage persistence layer for nail tools
+
+openapi: 3.0.3
+info:
+  title: Nail Storage Library
+  version: 1.0.0
+  description: LocalStorage wrapper with migration support
+
+paths:
+  # Tool Operations
+  /tools/save:
+    post:
+      summary: Save or update a nail tool
+      operationId: saveTool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NailTool'
+      responses:
+        '200':
+          description: Tool saved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NailTool'
+        '507':
+          description: Storage quota exceeded
+          
+  /tools/get/{id}:
+    get:
+      summary: Get a tool by ID
+      operationId: getTool
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tool found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NailTool'
+        '404':
+          description: Tool not found
+          
+  /tools/list:
+    get:
+      summary: List all tools
+      operationId: listTools
+      parameters:
+        - name: includeArchived
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: List of tools
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NailTool'
+                  
+  /tools/delete/{id}:
+    delete:
+      summary: Delete a tool
+      operationId: deleteTool
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Tool deleted
+        '404':
+          description: Tool not found
+          
+  /tools/bulk-update:
+    post:
+      summary: Update multiple tools at once
+      operationId: bulkUpdateTools
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/NailTool'
+      responses:
+        '200':
+          description: Tools updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated:
+                    type: integer
+                  failed:
+                    type: integer
+                    
+  # Category Operations
+  /categories/save:
+    post:
+      summary: Save or update a category
+      operationId: saveCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+      responses:
+        '200':
+          description: Category saved
+          
+  /categories/list:
+    get:
+      summary: List all categories
+      operationId: listCategories
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+                  
+  # History Operations
+  /history/add:
+    post:
+      summary: Add usage history
+      operationId: addHistory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsageHistory'
+      responses:
+        '200':
+          description: History added
+          
+  /history/list/{toolId}:
+    get:
+      summary: Get history for a tool
+      operationId: getToolHistory
+      parameters:
+        - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Usage history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsageHistory'
+                  
+  # Storage Management
+  /storage/info:
+    get:
+      summary: Get storage usage info
+      operationId: getStorageInfo
+      responses:
+        '200':
+          description: Storage information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  used:
+                    type: integer
+                    description: Bytes used
+                  limit:
+                    type: integer
+                    description: Storage limit in bytes
+                  percentage:
+                    type: number
+                    description: Usage percentage
+                    
+  /storage/cleanup:
+    post:
+      summary: Clean up old data
+      operationId: cleanupStorage
+      responses:
+        '200':
+          description: Cleanup completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  historyDeleted:
+                    type: integer
+                  alertsDeleted:
+                    type: integer
+                  bytesFreed:
+                    type: integer
+                    
+  /storage/export:
+    get:
+      summary: Export all data
+      operationId: exportData
+      responses:
+        '200':
+          description: Exported data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorageSchema'
+                
+  /storage/import:
+    post:
+      summary: Import data
+      operationId: importData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorageSchema'
+      responses:
+        '200':
+          description: Data imported
+          
+  /storage/clear:
+    delete:
+      summary: Clear all data
+      operationId: clearStorage
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+      responses:
+        '204':
+          description: Storage cleared
+
+components:
+  schemas:
+    NailTool:
+      type: object
+      required:
+        - id
+        - name
+        - brand
+        - categoryId
+        - currentStock
+        - minimumStock
+        - unit
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 50
+        categoryId:
+          type: string
+        color:
+          type: string
+          maxLength: 30
+        purchaseDate:
+          type: string
+          format: date
+        price:
+          type: number
+          minimum: 0
+        currentStock:
+          type: integer
+          minimum: 0
+        minimumStock:
+          type: integer
+          minimum: 0
+        unit:
+          type: string
+          enum: [個, ml, g, 枚, セット]
+        images:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ToolImage'
+        expirationDate:
+          type: string
+          format: date
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 20
+        notes:
+          type: string
+          maxLength: 500
+        isArchived:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          
+    Category:
+      type: object
+      required:
+        - id
+        - name
+        - sortOrder
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 30
+        icon:
+          type: string
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+          
+    UsageHistory:
+      type: object
+      required:
+        - id
+        - toolId
+        - usedAt
+        - quantity
+      properties:
+        id:
+          type: string
+        toolId:
+          type: string
+        usedAt:
+          type: string
+          format: date-time
+        quantity:
+          type: number
+          minimum: 0
+        purpose:
+          type: string
+          maxLength: 100
+          
+    ToolImage:
+      type: object
+      required:
+        - id
+        - data
+        - mimeType
+        - size
+      properties:
+        id:
+          type: string
+        data:
+          type: string
+          description: Base64 encoded image
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png]
+        size:
+          type: integer
+          maximum: 10485760  # 10MB
+        width:
+          type: integer
+        height:
+          type: integer
+        uploadedAt:
+          type: string
+          format: date-time
+        sortOrder:
+          type: integer
+          minimum: 0
+          maximum: 4
+          
+    StorageSchema:
+      type: object
+      required:
+        - version
+        - tools
+        - categories
+        - settings
+      properties:
+        version:
+          type: string
+        lastSync:
+          type: string
+          format: date-time
+        tools:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/NailTool'
+        categories:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Category'
+        history:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/UsageHistory'
+        settings:
+          type: object
+        indexes:
+          type: object
