@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  icon      String?
+  color     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  
+  tools     NailTool[]
+  
+  @@map("categories")
+}
+
+model NailTool {
+  id              String   @id @default(uuid())
+  name            String
+  brand           String
+  categoryId      String
+  description     String?
+  color           String?
+  colorCode       String?
+  purchaseDate    DateTime?
+  expirationDate  DateTime?
+  stockQuantity   Int      @default(1)
+  stockUnit       String   @default("個")
+  minimumQuantity Int      @default(1)
+  isArchived      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  category        Category         @relation(fields: [categoryId], references: [id])
+  images          ToolImage[]
+  tags            ToolTag[]
+  usageHistory    UsageHistory[]
+  alerts          StockAlert[]
+  
+  @@index([categoryId])
+  @@index([brand])
+  @@index([isArchived])
+  @@map("nail_tools")
+}
+
+model ToolImage {
+  id        String   @id @default(uuid())
+  toolId    String
+  url       String
+  thumbnail String?
+  createdAt DateTime @default(now())
+  
+  tool      NailTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  
+  @@index([toolId])
+  @@map("tool_images")
+}
+
+model ToolTag {
+  id     String @id @default(uuid())
+  toolId String
+  tag    String
+  
+  tool   NailTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  
+  @@unique([toolId, tag])
+  @@index([toolId])
+  @@index([tag])
+  @@map("tool_tags")
+}
+
+model UsageHistory {
+  id       String   @id @default(uuid())
+  toolId   String
+  usedAt   DateTime @default(now())
+  quantity Int      @default(1)
+  purpose  String?
+  
+  tool     NailTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  
+  @@index([toolId])
+  @@index([usedAt])
+  @@map("usage_history")
+}
+
+model StockAlert {
+  id             String   @id @default(uuid())
+  toolId         String
+  type           String   // LOW_STOCK, EXPIRING_SOON, EXPIRED
+  message        String
+  severity       String   // info, warning, error
+  acknowledged   Boolean  @default(false)
+  acknowledgedAt DateTime?
+  createdAt      DateTime @default(now())
+  
+  tool           NailTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  
+  @@index([toolId])
+  @@index([type])
+  @@index([acknowledged])
+  @@map("stock_alerts")
+}
+
+model UserSettings {
+  id                       String   @id @default("default")
+  viewType                 String   @default("grid")
+  sortField                String   @default("name")
+  sortOrder                String   @default("asc")
+  
+  // Alert settings
+  lowStockThreshold        Int      @default(3)
+  expirationWarningDays    Int      @default(7)
+  enableNotifications      Boolean  @default(true)
+  notificationTime         String   @default("09:00")
+  
+  // Display settings  
+  showArchived             Boolean  @default(false)
+  itemsPerPage             Int      @default(20)
+  defaultCategoryId        String?
+  
+  updatedAt                DateTime @updatedAt
+  
+  @@map("user_settings")
+}
